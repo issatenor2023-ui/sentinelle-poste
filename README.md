@@ -9,7 +9,7 @@ Application web autonome (un seul fichier `index.html`) qui repère le chef de p
 
 ## Fonctionnalités
 
-- Détection de personne en temps réel par **COCO-SSD (TensorFlow.js, MobileNet v2)** exécuté sur l'appareil (WebGL).
+- Détection de personne en temps réel par **COCO-SSD SSDLite (TensorFlow.js, MobileNet v2)** exécuté sur l'appareil (WebGL).
 - Overlay façon vidéo de surveillance : polygone vert translucide et étiquette **ID 1 — PRÉSENT**, qui passe au rouge **ID 1 — ABSENT** quand personne n'est dans la zone du poste.
 - **Zone du poste réglable** : on fait glisser les quatre sommets du polygone autour du bureau et de la chaise.
 - **Chronométrage automatique** : chaque changement d'état crée une période (heure de début, heure de fin, durée). Temporisation de confirmation pour éviter les faux changements.
@@ -24,7 +24,7 @@ Application web autonome (un seul fichier `index.html`) qui repère le chef de p
 
 ## Réglages
 
-- Seuil de confiance de détection (0,30 à 0,80 ; 0,50 par défaut).
+- Seuil de confiance de détection (0,30 à 0,80 ; 0,40 par défaut).
 - Zone du poste (4 sommets déplaçables, réinitialisable).
 - Alerte absence prolongée (activée/désactivée, seuil en minutes).
 
