@@ -171,10 +171,10 @@ footer{text-align:center;color:#5f7186;font-size:11px;margin-top:22px}
   <section id="settingsPanel" class="panel" hidden>
     <div class="setRow">
       <label for="confRange">Seuil de confiance de détection</label>
-      <input id="confRange" type="range" min="0.30" max="0.80" step="0.05" value="0.50">
-      <span id="confVal" class="val">0,50</span>
+      <input id="confRange" type="range" min="0.30" max="0.80" step="0.05" value="0.40">
+      <span id="confVal" class="val">0,40</span>
     </div>
-    <p class="hint">Plus haut = moins de fausses détections ; plus bas = plus sensible. Par défaut 0,50.</p>
+    <p class="hint">Plus haut = moins de fausses détections ; plus bas = plus sensible. Par défaut 0,40.</p>
     <div class="btnrow">
       <button id="zoneEditBtn" type="button">✎ Modifier la zone du poste</button>
       <button id="zoneResetBtn" type="button">Réinitialiser la zone</button>
@@ -227,7 +227,7 @@ var video=$('video'), view=$('view'), stage=$('stage'), placeholder=$('placehold
 var LS='sentinelle_poste_v1';
 var REMOTE_MODEL='https://issatenor2023-ui.github.io/sentinelle-poste/model/model.json';
 var DEFAULT_ZONE=[[0.30,0.30],[0.62,0.30],[0.74,0.86],[0.18,0.86]];
-var settings={conf:0.5,alertOn:true,alertMin:5,facing:'environment',zone:DEFAULT_ZONE.map(function(p){return p.slice();})};
+var settings={conf:0.4,alertOn:true,alertMin:5,facing:'environment',zone:DEFAULT_ZONE.map(function(p){return p.slice();})};
 var db={events:[],lastSeen:0};
 var running=false, paused=false, mode='idle';
 var curState=null, since=0, streakVal=null, streakN=0, lastConf=0, lastBox=null, others=[], alertFired=false;
@@ -255,7 +255,7 @@ function loadDb(){
       if(o&&Array.isArray(o.events)){
         db.events=o.events.filter(function(e){return e&&typeof e.s==='number'&&(e.state==='present'||e.state==='absent');});
         var s=o.settings||{};
-        settings.conf=(typeof s.conf==='number')?clamp(s.conf,0.3,0.8):0.5;
+        settings.conf=(typeof s.conf==='number')?clamp(s.conf,0.3,0.8):0.4;
         settings.alertOn=(s.alertOn!==false);
         settings.alertMin=(typeof s.alertMin==='number')?clamp(Math.round(s.alertMin),1,180):5;
         settings.facing=(s.facing==='user')?'user':'environment';
@@ -324,7 +324,7 @@ function evalPersons(persons){
 /* ---------- moteur de détection (local dans le navigateur) ---------- */
 function setModelUI(){
   var el=$('modelState');
-  if(modelStatus==='ready'){ el.textContent='● Moteur prêt · COCO-SSD MobileNet v2 · exécution locale dans le navigateur'; el.className='on'; }
+  if(modelStatus==='ready'){ el.textContent='● Moteur prêt · COCO-SSD SSDLite MobileNet v2 · exécution locale dans le navigateur'; el.className='on'; }
   else if(modelStatus==='error'){ el.textContent='● Moteur indisponible : '+modelErr; el.className='err'; }
   else { el.textContent='Chargement du moteur de détection…'; el.className=''; }
 }
@@ -647,13 +647,18 @@ function analysePhotoFile(file){
     (async function(){
       try{
         var m=await initModel();
-        var preds=await m.detect(img,10,0.30);
+        var t0=performance.now();
+        var preds=await m.detect(img,10,0.20);
+        statMs=Math.round(performance.now()-t0);
         var nw=img.naturalWidth, nh=img.naturalHeight;
-        var persons=preds.filter(function(p){return p.class==='person';}).map(function(p){return {x:p.bbox[0]/nw,y:p.bbox[1]/nh,w:p.bbox[2]/nw,h:p.bbox[3]/nh,score:p.score};}).filter(function(p){return p.score>=settings.conf;});
+        var rawPersons=preds.filter(function(p){return p.class==='person';}).map(function(p){return {x:p.bbox[0]/nw,y:p.bbox[1]/nh,w:p.bbox[2]/nw,h:p.bbox[3]/nh,score:p.score};});
+        var persons=rawPersons.filter(function(p){return p.score>=settings.conf;});
         photoResult=evalPersons(persons);
+        var bestScore=rawPersons.reduce(function(m2,p){return Math.max(m2,p.score);},0);
+        var diag=rawPersons.length?(' Meilleure confiance « personne » : '+Math.round(bestScore*100)+' % ; seuil actuel : '+Math.round(settings.conf*100)+' %.'):' Le modèle n’a vu aucune personne, même sous le seuil.';
         var info=$('photoInfo'); info.hidden=false;
         if(photoResult.present){ info.className='info ok'; info.textContent='Photo analysée : chef de poste PRÉSENT à son poste (confiance '+Math.round(photoResult.matched.score*100)+' %). Aucun temps enregistré — mode test.'; }
-        else { info.className='info bad'; info.textContent='Photo analysée : chef de poste ABSENT de la zone du poste.'+(persons.length?' Une personne est vue hors zone.':' Aucune personne détectée.')+' Aucun temps enregistré — mode test.'; }
+        else { info.className='info bad'; info.textContent='Photo analysée : chef de poste ABSENT de la zone du poste.'+(persons.length?' Une personne est vue hors zone.':' Aucune personne retenue.')+diag+' Aucun temps enregistré — mode test.'; }
         renderStatus();
       }catch(err){ var i2=$('photoInfo'); i2.hidden=false; i2.className='info bad'; i2.textContent='Impossible d’analyser la photo : '+((err&&err.message)?err.message:err); renderStatus(); }
     })();
