@@ -308,7 +308,6 @@ self.onmessage=async function(e){
 var $=function(id){return document.getElementById(id);};
 var video=$('video'), view=$('view'), stage=$('stage'), placeholder=$('placeholder');
 var LS='sentinelle_poste_v1';
-var REMOTE_MODEL='https://issatenor2023-ui.github.io/sentinelle-poste/model/model.json';
 var DEFAULT_ZONE=[[0.30,0.30],[0.62,0.30],[0.74,0.86],[0.18,0.86]];
 var settings={conf:0.4,alertOn:true,alertMin:5,facing:'environment',zone:DEFAULT_ZONE.map(function(p){return p.slice();})};
 var db={events:[],lastSeen:0};
@@ -901,6 +900,17 @@ loadDb(); facing=settings.facing;
 syncSettingsUI(); renderAll();
 initWorkerModel().catch(function(){ renderStatus(); });
 requestAnimationFrame(render);
+})();
+
+/* Mode démonstration/verification : ?photo=test/present.png lance le test photo sur cette image. */
+(function(){
+  try{
+    var m=/[?&]photo=([^&#]+)/.exec(location.search); if(!m) return;
+    var u=decodeURIComponent(m[1]);
+    fetch(u).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.blob(); }).then(function(b){
+      analysePhotoFile(new File([b],'photo-test.png',{type:b.type||'image/png'}));
+    }).catch(function(e){ showMsg('Photo de démonstration indisponible : '+((e&&e.message)?e.message:e),true); });
+  }catch(e){}
 })();
 </script>
 </body>
