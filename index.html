@@ -181,7 +181,7 @@ footer{text-align:center;color:#5f7186;font-size:11px;margin-top:22px}
     </div>
     <p class="hint">La zone est le polygone qui entoure le bureau et la chaise du chef de poste. Avec la caméra allumée (ou une photo test), faites glisser ses quatre sommets pour l’ajuster. Tant que personne n’est dans cette zone, le statut est ABSENT — même si quelqu’un passe à côté.</p>
     <div class="setRow">
-      <label for="alertChk">Alerte sonore si l’absence dépasse</label>
+      <label for="alertChk">Sonnerie répétée si l’absence dépasse</label>
       <input id="alertChk" type="checkbox" checked style="width:20px;height:20px;accent-color:#35d07f">
       <input id="alertMin" type="number" min="1" max="180" step="1" value="5">
       <span style="font-weight:700;font-size:13.5px">min</span>
@@ -471,7 +471,9 @@ function switchState(st,conf,box,otherList){
   db.events.push({s:now,e:null,state:st});
   curState=st; since=now; streakVal=null; streakN=0; alertFired=false;
   lastConf=conf||0; lastBox=(st==='present')?box:null; others=otherList||[];
+  stopAlarm();
   var ab=$('alertBanner'); if(ab) ab.hidden=true;
+  if($('alertClose')) $('alertClose').textContent='OK';
   save(); renderJournal(); renderStats(); renderStatus(); renderHistory();
 }
 function observe(st,conf,box,otherList){
@@ -719,25 +721,58 @@ function renderStatus(){
 }
 function renderAll(){ renderStatus(); renderStats(); renderJournal(); renderHistory(); }
 
-/* ---------- alerte sonore ---------- */
-var audioCtx=null;
-function beep(){
+/* ---------- alerte sonore : sonnerie répétée jusqu’au retour ou acquittement ---------- */
+var audioCtx=null, alarmTimer=null, alarmActive=false;
+function getAudio(){
   try{
-    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    if(!audioCtx){ var AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null; audioCtx=new AC(); }
     if(audioCtx.state==='suspended') audioCtx.resume();
-    var t=audioCtx.currentTime;
-    [0,0.35,0.7].forEach(function(dt){
-      var o=audioCtx.createOscillator(), g=audioCtx.createGain();
-      o.type='square'; o.frequency.value=880;
-      g.gain.setValueAtTime(0.0001,t+dt); g.gain.exponentialRampToValueAtTime(0.25,t+dt+0.03); g.gain.exponentialRampToValueAtTime(0.0001,t+dt+0.28);
-      o.connect(g); g.connect(audioCtx.destination); o.start(t+dt); o.stop(t+dt+0.3);
-    });
+    return audioCtx;
+  }catch(e){ return null; }
+}
+function primeAudio(){
+  var ctx=getAudio(); if(!ctx) return;
+  try{
+    var t=ctx.currentTime, o=ctx.createOscillator(), g=ctx.createGain();
+    g.gain.setValueAtTime(0.00001,t); o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+0.04);
   }catch(e){}
 }
+function soundPattern(){
+  var ctx=getAudio(); if(!ctx) return;
+  try{
+    var t=ctx.currentTime, freqs=[880,1100,880], offs=[0,0.35,0.70];
+    for(var i=0;i<3;i++){
+      var o=ctx.createOscillator(), g=ctx.createGain();
+      o.type='square'; o.frequency.setValueAtTime(freqs[i],t+offs[i]);
+      g.gain.setValueAtTime(0.0001,t+offs[i]);
+      g.gain.exponentialRampToValueAtTime(0.35,t+offs[i]+0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+offs[i]+0.28);
+      o.connect(g); g.connect(ctx.destination); o.start(t+offs[i]); o.stop(t+offs[i]+0.30);
+    }
+  }catch(e){}
+}
+function stopAlarm(){
+  alarmActive=false;
+  if(alarmTimer){ clearInterval(alarmTimer); alarmTimer=null; }
+  try{ if(navigator.vibrate) navigator.vibrate(0); }catch(e){}
+}
+function startAlarm(){
+  if(alarmActive) return;
+  alarmActive=true;
+  soundPattern();
+  try{ if(navigator.vibrate) navigator.vibrate([400,150,400,150,700]); }catch(e){}
+  alarmTimer=setInterval(function(){
+    if(!alarmActive || !running || paused || curState!=='absent' || !settings.alertOn){ stopAlarm(); return; }
+    soundPattern();
+    try{ if(navigator.vibrate) navigator.vibrate([400,150,400,150,700]); }catch(e){}
+  },2200);
+}
 function fireAlert(minutes){
-  $('alertDetail').textContent='Le chef de poste est absent de son poste depuis plus de '+minutes+' min.';
+  $('alertDetail').textContent='Le chef de poste est absent de son poste depuis plus de '+minutes+' min. La sonnerie se répète jusqu’à son retour ou jusqu’à « Arrêter l’alerte ».';
+  var btn=$('alertClose'); btn.textContent='Arrêter l’alerte';
   $('alertBanner').hidden=false;
-  beep(); try{ if(navigator.vibrate) navigator.vibrate([300,120,300,120,500]); }catch(e){}
+  getAudio();
+  startAlarm();
 }
 
 /* ---------- photo test ---------- */
@@ -795,6 +830,7 @@ function exportCSV(){
 /* ---------- démarrage / arrêt / pause ---------- */
 async function startMonitoring(){
   if(running) return;
+  primeAudio();
   hideMsg();
   var btn=$('startBtn'); btn.disabled=true; btn.textContent='Démarrage…';
   try{ await startCamera(); }
@@ -812,6 +848,7 @@ async function startMonitoring(){
 }
 function stopMonitoring(){
   if(!running) return;
+  stopAlarm();
   closeOpen(Date.now()); save();
   running=false; paused=false; gen++; stopStream(); mode='idle'; curState=null; since=0; lastBox=null; others=[]; streakVal=null; streakN=0;
   view.hidden=true; placeholder.hidden=false; photoImg=null; photoResult=null; $('photoInfo').hidden=true; stage.style.maxWidth=''; stage.style.margin='';
@@ -820,6 +857,7 @@ function stopMonitoring(){
 }
 function pauseMonitoring(){
   if(!running||paused) return;
+  stopAlarm();
   paused=true; closeOpen(Date.now()); save(); curState=null; since=0; streakVal=null; streakN=0; lastBox=null;
   renderStatus(); renderStats(); renderJournal();
 }
@@ -865,7 +903,7 @@ $('photoBtn').addEventListener('click',function(){ if(!running) $('photoInput').
 $('photoInput').addEventListener('change',function(){ var f=this.files&&this.files[0]; this.value=''; if(f) analysePhotoFile(f); });
 $('settingsBtn').addEventListener('click',function(){ var p=$('settingsPanel'); p.hidden=!p.hidden; this.textContent=p.hidden?'⚙ Ouvrir':'⚙ Fermer'; });
 $('confRange').addEventListener('input',function(){ settings.conf=parseFloat(this.value); $('confVal').textContent=settings.conf.toFixed(2).replace('.',','); save(); });
-$('alertChk').addEventListener('change',function(){ settings.alertOn=this.checked; save(); });
+$('alertChk').addEventListener('change',function(){ settings.alertOn=this.checked; if(!settings.alertOn) stopAlarm(); save(); });
 $('alertMin').addEventListener('change',function(){ var v=parseInt(this.value,10); if(!isFinite(v)) v=5; settings.alertMin=clamp(v,1,180); this.value=String(settings.alertMin); save(); });
 $('zoneEditBtn').addEventListener('click',function(){
   editZone=!editZone; this.classList.toggle('on',editZone); this.textContent=editZone?'✓ Terminer le réglage':'✎ Modifier la zone du poste';
@@ -873,10 +911,11 @@ $('zoneEditBtn').addEventListener('click',function(){
   if(editZone&&mode==='idle') showMsg('La zone s’affiche dès que la caméra ou une photo test est active. Déplacez les quatre sommets autour du bureau et de la chaise.',false); else hideMsg();
 });
 $('zoneResetBtn').addEventListener('click',function(){ settings.zone=DEFAULT_ZONE.map(function(p){return p.slice();}); save(); });
-$('alertClose').addEventListener('click',function(){ $('alertBanner').hidden=true; });
+$('alertClose').addEventListener('click',function(){ stopAlarm(); $('alertBanner').hidden=true; });
 $('exportBtn').addEventListener('click',exportCSV);
 $('resetDayBtn').addEventListener('click',resetToday);
 $('resetAllBtn').addEventListener('click',resetAll);
+document.addEventListener('pointerdown',primeAudio,{passive:true});
 document.addEventListener('visibilitychange',function(){ if(document.hidden){ if(running&&!paused) pauseMonitoring(); } else { if(running&&paused) resumeMonitoring(); } });
 window.addEventListener('pagehide',function(){ save(); });
 window.addEventListener('beforeunload',function(){ save(); });
