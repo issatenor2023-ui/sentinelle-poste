@@ -900,9 +900,8 @@ loadDb(); facing=settings.facing;
 syncSettingsUI(); renderAll();
 initWorkerModel().catch(function(){ renderStatus(); });
 requestAnimationFrame(render);
-})();
 
-/* Mode démonstration/verification : ?photo=test/present.png lance le test photo sur cette image. */
+/* Mode démonstration/vérification : ?photo=test/present.png lance le test photo sur cette image. */
 (function(){
   try{
     var m=/[?&]photo=([^&#]+)/.exec(location.search); if(!m) return;
@@ -911,6 +910,7 @@ requestAnimationFrame(render);
       analysePhotoFile(new File([b],'photo-test.png',{type:b.type||'image/png'}));
     }).catch(function(e){ showMsg('Photo de démonstration indisponible : '+((e&&e.message)?e.message:e),true); });
   }catch(e){}
+})();
 })();
 </script>
 </body>
