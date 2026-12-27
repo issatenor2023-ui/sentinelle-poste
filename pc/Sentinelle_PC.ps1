@@ -25,7 +25,7 @@ if($null -eq $listener){
 }
 $url = "http://localhost:$port/"
 Write-Host ""
-Write-Host "  SENTINELLE POSTE - version PC 1.3"
+Write-Host "  SENTINELLE POSTE - version PC 1.5"
 Write-Host "  Application : $url"
 Write-Host "  Laissez cette fenetre ouverte pendant l'utilisation."
 Write-Host "  Fermez-la pour arreter le serveur local."
@@ -40,7 +40,9 @@ $opened = $false
 foreach($b in $cands){
   if($b -and (Test-Path $b)){
     try{
-      Start-Process -FilePath $b -ArgumentList "--app=$url"
+      $prof = Join-Path $env:LOCALAPPDATA "SentinellePosteChrome"
+      $argLine = '--app="' + $url + '" --disable-web-security --user-data-dir="' + $prof + '"'
+      Start-Process -FilePath $b -ArgumentList $argLine
       $opened = $true
       break
     } catch { }
