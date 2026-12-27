@@ -89,6 +89,12 @@ button[hidden]{display:none}
 .setRow label{font-size:13.5px;font-weight:700;flex:1;min-width:150px}
 .setRow input[type=range]{flex:1.4;min-width:150px;accent-color:#35d07f}
 .setRow input[type=number]{width:70px;padding:8px;border-radius:9px;border:1px solid var(--line);background:#0b131d;color:var(--text);font:700 15px ui-monospace,monospace;text-align:center}
+.setRow input[type=text],.setRow input[type=url],.setRow select{flex:1.4;min-width:200px;padding:10px 11px;border-radius:10px;border:1px solid var(--line);background:#0b131d;color:var(--text);font:600 14px system-ui,Arial,sans-serif}
+.subTitle{font-size:11px;font-weight:900;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;margin:14px 0 2px}
+.siteBar{margin:12px 0 0;padding:10px 13px;border-radius:12px;background:#0e1f2e;border:1px solid #1f4763;font-size:13.5px;font-weight:700;color:#dbeafe;line-height:1.45;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.siteBar[hidden]{display:none}
+.siteBar b{color:#7cc4ff;font-size:11px;letter-spacing:.08em;white-space:nowrap}
+.ipsrc{position:absolute;left:-9999px;top:0;width:4px;height:4px;opacity:.01;pointer-events:none}
 .val{font:800 14px ui-monospace,monospace;min-width:46px;text-align:right}
 .hint{font-size:12px;color:var(--muted);margin:2px 0 10px;line-height:1.45}
 .btnrow{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:9px 0}
@@ -128,6 +134,7 @@ footer .signature{display:inline-block;margin-top:8px;padding:3px 10px;border:1p
   <span class="pill">IA LOCALE</span>
 </header>
 <main>
+  <div id="siteBar" class="siteBar" hidden></div>
   <div id="modelState">Chargement du moteur de détection…</div>
   <div id="msgBox" class="msg err" hidden></div>
   <div id="alertBanner" class="alert" hidden>
@@ -153,6 +160,7 @@ footer .signature{display:inline-block;margin-top:8px;padding:3px 10px;border:1p
 
   <div id="stage" class="stage">
     <video id="video" playsinline muted></video>
+    <img id="ipImg" class="ipsrc" alt="" aria-hidden="true">
     <canvas id="view" hidden></canvas>
     <div id="placeholder"><b>Aucune caméra active.</b><br>Appuyez sur « Démarrer la surveillance » : l’application repère le chef de poste à son bureau et chronomètre automatiquement sa présence et son absence.</div>
     <div id="liveBadge">○ HORS LIGNE</div>
@@ -171,6 +179,31 @@ footer .signature{display:inline-block;margin-top:8px;padding:3px 10px;border:1p
 
   <div class="secTitle"><span>Réglages</span><button id="settingsBtn" class="small" type="button" style="width:auto;padding:8px 12px;font-size:12.5px">⚙ Ouvrir</button></div>
   <section id="settingsPanel" class="panel" hidden>
+    <div class="subTitle">Poste surveillé</div>
+    <div class="setRow">
+      <label for="siteAddr">Adresse du poste</label>
+      <input id="siteAddr" type="text" maxlength="180" placeholder="Ex. Poste de garde, Avenue de la République — Conakry" autocomplete="off">
+    </div>
+    <p class="hint">Cette adresse s’affiche en haut de l’application et figure dans le rapport CSV exporté.</p>
+
+    <div class="subTitle">Caméra</div>
+    <div class="setRow">
+      <label for="camSelect">Caméra du PC ou du téléphone</label>
+      <select id="camSelect"><option value="">Caméra par défaut</option></select>
+    </div>
+    <div class="btnrow">
+      <button id="camScanBtn" type="button">↻ Chercher les caméras</button>
+      <button id="camUseLocalBtn" type="button">✓ Utiliser cette caméra du PC</button>
+    </div>
+    <div class="setRow">
+      <label for="camUrl">Caméra IP — adresse du flux</label>
+      <input id="camUrl" type="url" maxlength="500" placeholder="http://192.168.1.20:8080/video" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="btnrow">
+      <button id="camUrlSaveBtn" type="button">✓ Utiliser cette caméra IP</button>
+      <button id="camUrlClearBtn" type="button">✕ Revenir à la caméra du PC</button>
+    </div>
+    <p class="hint">Pour une caméra IP reliée au même réseau Wi-Fi que le PC : saisissez l’adresse de son flux (ex. http://192.168.1.20:8080/video, /mjpg/video, /videostream.cgi). L’adresse est conservée sur cet appareil. La version en ligne (https) refuse les flux http:// : utilisez alors le kit PC (Lancer_Sentinelle_Poste.bat) ou un flux https.</p>
     <div class="setRow">
       <label for="confRange">Seuil de confiance de détection</label>
       <input id="confRange" type="range" min="0.30" max="0.80" step="0.05" value="0.40">
@@ -204,6 +237,7 @@ footer .signature{display:inline-block;margin-top:8px;padding:3px 10px;border:1p
   <details>
     <summary>Mode d’emploi</summary>
     <ol>
+      <li><b>Renseignez le poste et la caméra</b> (rubrique Réglages) : l’<b>adresse du poste</b> (ex. « Poste de garde, Avenue de la République »), puis la <b>caméra</b> : choisissez la caméra du PC dans la liste, ou saisissez l’<b>adresse du flux d’une caméra IP</b> (ex. http://192.168.1.20:8080/video).</li>
       <li><b>Installez la caméra</b> de façon à voir le bureau et la chaise du chef de poste : caméra intégrée du PC, webcam USB ou caméra IP reconnue comme webcam par Windows. Sur PC, ouvrez le lien dans Chrome ou Edge et autorisez la caméra. Si plusieurs caméras sont présentes, « Changer de caméra » passe de l’une à l’autre.</li>
       <li><b>Appuyez sur « Démarrer la surveillance ».</b> Le modèle d’IA se charge puis analyse l’image en continu, directement sur l’appareil : aucune image n’est enregistrée ni envoyée.</li>
       <li><b>Réglez la zone du poste</b> (Réglages → Modifier la zone du poste) : le polygone vert doit entourer le bureau et la chaise. C’est ce qui distingue « à son poste » de « simplement présent dans la pièce ».</li>
@@ -215,7 +249,7 @@ footer .signature{display:inline-block;margin-top:8px;padding:3px 10px;border:1p
 
   <div class="notice"><b>À savoir.</b> La détection repose sur un modèle de vision artificielle (YOLOv8n) exécuté dans le navigateur : elle repère une <b>personne</b> dans la zone du poste, pas l’identité du chef de poste. Elle peut se tromper : une chaise vide avec un manteau posé, une photo ou un reflet peut être pris pour une personne, et un agent immobile ou masqué peut ne pas être vu. Ne l’utilisez pas comme seule base pour une sanction ou un calcul de paie. Les temps ne sont comptés que pendant que la surveillance tourne, l’onglet visible et l’écran allumé ; si vous masquez l’onglet ou verrouillez le téléphone, une pause est enregistrée. Les données restent sur cet appareil (stockage local du navigateur) ; « Tout effacer » les supprime. Prévenez les personnes concernées et respectez la réglementation sur la vidéosurveillance.</div>
 
-  <footer>SENTINELLE POSTE · v1.3 · application autonome · détection locale dans le navigateur<div class="signature">Editbyidriss2027</div></footer>
+  <footer>SENTINELLE POSTE · v1.4 · application autonome · détection locale dans le navigateur<div class="signature">Editbyidriss2027</div></footer>
 </main>
 <script id="yv-worker" type="text/plain">
 "use strict";
@@ -308,16 +342,16 @@ self.onmessage=async function(e){
 (function(){
 'use strict';
 var $=function(id){return document.getElementById(id);};
-var video=$('video'), view=$('view'), stage=$('stage'), placeholder=$('placeholder');
+var video=$('video'), view=$('view'), stage=$('stage'), placeholder=$('placeholder'), ipImg=$('ipImg');
 var LS='sentinelle_poste_v1';
 var DEFAULT_ZONE=[[0.30,0.30],[0.62,0.30],[0.74,0.86],[0.18,0.86]];
-var settings={conf:0.4,alertOn:true,alertMin:5,facing:'environment',camId:'',zone:DEFAULT_ZONE.map(function(p){return p.slice();})};
+var settings={conf:0.4,alertOn:true,alertMin:5,facing:'environment',camId:'',site:'',camUrl:'',zone:DEFAULT_ZONE.map(function(p){return p.slice();})};
 var db={events:[],lastSeen:0};
 var running=false, paused=false, mode='idle';
 var curState=null, since=0, streakVal=null, streakN=0, lastConf=0, lastBox=null, others=[], alertFired=false;
 var editZone=false, dragIdx=-1, T=null, photoImg=null, photoResult=null;
 var model=null, modelPromise=null, modelStatus='loading', modelErr='';
-var gen=0, stream=null, facing='environment', statMs=0, camDevices=[], activeCamId='';
+var gen=0, stream=null, facing='environment', statMs=0, camDevices=[], activeCamId='', ipActive=false;
 var CADENCE=250;
 
 /* ---------- utilitaires ---------- */
@@ -344,6 +378,8 @@ function loadDb(){
         settings.alertMin=(typeof s.alertMin==='number')?clamp(Math.round(s.alertMin),1,180):5;
         settings.facing=(s.facing==='user')?'user':'environment';
         settings.camId=(typeof s.camId==='string')?s.camId:'';
+        settings.site=(typeof s.site==='string')?s.site.slice(0,180):'';
+        settings.camUrl=(typeof s.camUrl==='string')?s.camUrl.slice(0,500):'';
         if(Array.isArray(s.zone)&&s.zone.length===4){
           settings.zone=s.zone.map(function(p){return [clamp(p[0],0,1),clamp(p[1],0,1)];});
         }
@@ -499,8 +535,8 @@ async function loop(my){
     try{
       await initWorkerModel();
       if(!(running && !paused && my===gen)) break;
-      if(!video.videoWidth){ await sleep(200); continue; }
-      var res=await runYolo(video, video.videoWidth, video.videoHeight, 0.20);
+      if(!liveW()){ await sleep(200); continue; }
+      var res=await runYolo(liveEl(), liveW(), liveH(), 0.20);
       if(!(running && !paused && my===gen)) break;
       statMs=res.ms||Math.round(performance.now()-t0);
       onPreds(res.persons||[]);
@@ -517,6 +553,10 @@ async function loop(my){
 /* ---------- caméra ---------- */
 function camErrorText(e){
   if(!e) return 'Impossible de démarrer la caméra.';
+  if(e.name==='IpMixed') return 'Cette caméra IP utilise une adresse http:// alors que l’application est ouverte en https : Chrome bloque le flux. Utilisez le kit PC (Lancer_Sentinelle_Poste.bat), qui ouvre l’application sur localhost, ou une adresse https.';
+  if(e.name==='IpCors') return 'La caméra répond, mais Chrome refuse de lire ses images pour l’analyse (protection CORS). Ouvrez l’application avec le kit PC (Lancer_Sentinelle_Poste.bat) pour autoriser ce flux, ou utilisez une caméra du PC.';
+  if(e.name==='IpTimeout') return 'Caméra IP muette : aucune image reçue en 12 secondes. Vérifiez l’adresse, le Wi-Fi et que la caméra est allumée.';
+  if(e.name==='IpUnreachable') return 'Impossible de joindre la caméra IP à cette adresse. Vérifiez l’adresse exacte (ex. http://192.168.1.20:8080/video) et que le PC est sur le même réseau.';
   if(location.protocol==='file:' && (e.name==='NotAllowedError'||e.name==='PermissionDeniedError'||e.name==='SecurityError'||e.name==='NoAPI')) return 'Chrome bloque la caméra pour un fichier HTML ouvert directement (file://). Ouvrez plutôt le lien en ligne, ou décompressez le kit PC et double-cliquez sur Lancer_Sentinelle_Poste.bat.';
   switch(e.name){
     case 'NotAllowedError': case 'PermissionDeniedError': return 'Accès à la caméra refusé. Dans Chrome, appuyez sur l’icône de réglage à gauche de l’adresse, autorisez la caméra, puis réessayez.';
@@ -528,6 +568,54 @@ function camErrorText(e){
   }
 }
 function stopStream(){ if(stream){ try{stream.getTracks().forEach(function(t){t.stop();});}catch(e){} stream=null; } try{video.srcObject=null;}catch(e){} }
+function ipNormalize(u){
+  u=String(u||'').trim();
+  if(!u) return '';
+  if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(u)) u='http://'+u;
+  return u;
+}
+function liveEl(){ return ipActive?ipImg:video; }
+function liveW(){ var e=liveEl(); return e?(e.videoWidth||e.naturalWidth||0):0; }
+function liveH(){ var e=liveEl(); return e?(e.videoHeight||e.naturalHeight||0):0; }
+function stopIpCamera(){
+  ipActive=false;
+  try{ ipImg.onload=null; ipImg.onerror=null; ipImg.removeAttribute('crossorigin'); ipImg.removeAttribute('src'); }catch(e){}
+}
+function startIpCamera(rawUrl){
+  var url=ipNormalize(rawUrl);
+  return new Promise(function(resolve,reject){
+    if(!url){ var e0=new Error('adresse vide'); e0.name='IpUnreachable'; reject(e0); return; }
+    if(location.protocol==='https:' && /^http:\/\//i.test(url)){ var e1=new Error('mixed'); e1.name='IpMixed'; reject(e1); return; }
+    stopStream(); stopIpCamera();
+    var finished=false, timer=null;
+    function finish(err){
+      if(finished) return; finished=true;
+      if(timer){ clearTimeout(timer); timer=null; }
+      ipImg.onload=null; ipImg.onerror=null;
+      if(err){ ipActive=false; try{ ipImg.removeAttribute('src'); }catch(e){} reject(err); return; }
+      ipActive=true; settings.camUrl=url; save(); resolve(true);
+    }
+    function onLoad(){
+      try{
+        var t=document.createElement('canvas'); t.width=16; t.height=16;
+        var c=t.getContext('2d'); c.drawImage(ipImg,0,0,16,16); c.getImageData(0,0,1,1);
+        finish(null);
+      }catch(err){ var ec=new Error('cors'); ec.name='IpCors'; finish(ec); }
+    }
+    function loadPlain(){
+      if(finished) return;
+      ipImg.onload=onLoad;
+      ipImg.onerror=function(){ var eu=new Error('unreachable'); eu.name='IpUnreachable'; finish(eu); };
+      ipImg.removeAttribute('crossorigin');
+      ipImg.src=url;
+    }
+    timer=setTimeout(function(){ var et=new Error('timeout'); et.name='IpTimeout'; finish(et); },12000);
+    ipImg.onload=onLoad;
+    ipImg.onerror=function(){ if(finished) return; ipImg.onload=null; ipImg.onerror=null; setTimeout(loadPlain,60); };
+    try{ ipImg.crossOrigin='anonymous'; }catch(e){}
+    ipImg.src=url;
+  });
+}
 async function refreshCameras(){
   try{
     if(!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices) return camDevices;
@@ -546,8 +634,27 @@ function activeTrackInfo(){
   if(!id && label){ for(var j=0;j<camDevices.length;j++){ if(camDevices[j].label===label){ id=camDevices[j].deviceId||''; break; } } }
   return {id:id,label:label};
 }
+function syncCamSelect(){
+  var sel=$('camSelect'); if(!sel) return;
+  var cur=ipActive?'':(activeCamId||settings.camId||'');
+  while(sel.firstChild) sel.removeChild(sel.firstChild);
+  var o=document.createElement('option'); o.value=''; o.textContent='Caméra par défaut'; sel.appendChild(o);
+  for(var i=0;i<camDevices.length;i++){
+    var d=camDevices[i]; o=document.createElement('option'); o.value=d.deviceId||''; o.textContent=d.label||('Caméra '+(i+1)); sel.appendChild(o);
+  }
+  sel.value=cur;
+  for(var j=0;j<sel.options.length;j++){ if(sel.options[j].value===cur){ sel.selectedIndex=j; break; } }
+}
 function updateCamUI(){
   var b=$('camBtn'), info=$('camInfo'); if(!b) return;
+  syncCamSelect();
+  if(ipActive){
+    b.textContent='⟲ Caméra IP active';
+    b.title='Caméra IP : '+(settings.camUrl||'');
+    b.disabled=true;
+    if(info){ info.textContent='Caméra active : caméra IP '+(settings.camUrl||''); info.hidden=!running; }
+    return;
+  }
   var t=activeTrackInfo(); if(t.id) activeCamId=t.id;
   var n=camDevices.length, idx=-1;
   for(var i=0;i<n;i++){ if(camDevices[i].deviceId===activeCamId){ idx=i; break; } }
@@ -566,6 +673,14 @@ function updateCamUI(){
   }
 }
 async function startCamera(){
+  var ipUrl=ipNormalize(settings.camUrl||'');
+  if(ipUrl){
+    await startIpCamera(ipUrl);
+    await refreshCameras();
+    updateCamUI();
+    return;
+  }
+  stopIpCamera();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) throw {name:'NoAPI'};
   stopStream();
   var tries=[];
@@ -663,7 +778,7 @@ function render(){
   if(view.width!==Math.round(cw*dpr)||view.height!==Math.round(ch*dpr)){ view.width=Math.round(cw*dpr); view.height=Math.round(ch*dpr); }
   var ctx=view.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,cw,ch);
   var sw,sh,src;
-  if(mode==='camera'){ if(video.readyState<2||!video.videoWidth) return; sw=video.videoWidth; sh=video.videoHeight; src=video; }
+  if(mode==='camera'){ var lv=liveEl(), lw=liveW(), lh=liveH(); if(!lw||!lh) return; if(ipActive && !lv.complete) return; if(!ipActive && lv.readyState<2) return; sw=lw; sh=lh; src=lv; }
   else { if(!photoImg) return; sw=photoImg.naturalWidth; sh=photoImg.naturalHeight; src=photoImg; }
   var s=Math.min(cw/sw,ch/sh), dw=sw*s, dh=sh*s, ox=(cw-dw)/2, oy=(ch-dh)/2;
   T={ox:ox,oy:oy,dw:dw,dh:dh,cw:cw,ch:ch};
@@ -854,11 +969,27 @@ function analysePhotoFile(file){
 }
 
 /* ---------- export CSV ---------- */
+function camLabelNow(){
+  if(ipActive||settings.camUrl) return 'Caméra IP — '+(settings.camUrl||'');
+  try{ var t=activeTrackInfo(); if(t&&t.label) return t.label; }catch(e){}
+  return 'Caméra du PC ou du téléphone (par défaut)';
+}
+function renderSite(){
+  var el=$('siteBar'); if(!el) return;
+  var t=(settings.site||'').trim();
+  while(el.firstChild) el.removeChild(el.firstChild);
+  if(!t){ el.hidden=true; return; }
+  var b=document.createElement('b'); b.textContent='POSTE SURVEILLÉ'; el.appendChild(b);
+  var sp=document.createElement('span'); sp.textContent=t; el.appendChild(sp);
+  el.hidden=false;
+}
 function csvCell(v){ v=String(v); return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
 function exportCSV(){
   var now=Date.now(), out=[];
   out.push('RAPPORT SENTINELLE POSTE - PRESENCE DU CHEF DE POSTE');
   out.push('Généré le;'+new Date(now).toLocaleString('fr-FR'));
+  out.push('Adresse du poste;'+csvCell(settings.site||'—'));
+  out.push('Caméra;'+csvCell(camLabelNow()));
   out.push('');
   out.push('PERIODES ENREGISTREES');
   out.push('Date;Début;Fin;Durée;Durée (s);Statut');
@@ -884,7 +1015,7 @@ async function startMonitoring(){
   running=true; paused=false; mode='camera'; curState=null; since=0; streakVal=null; streakN=0; lastBox=null; others=[]; lastConf=0; alertFired=false;
   var my=++gen;
   placeholder.hidden=true; view.hidden=false; $('alertBanner').hidden=true;
-  setStageAspect(video.videoWidth,video.videoHeight);
+  setStageAspect(liveW(),liveH());
   btn.disabled=false; btn.textContent='▶ Démarrer la surveillance'; btn.hidden=true;
   $('stopBtn').hidden=false; $('photoBtn').disabled=true; updateCamUI();
   renderAll();
@@ -895,7 +1026,7 @@ function stopMonitoring(){
   if(!running) return;
   stopAlarm();
   closeOpen(Date.now()); save();
-  running=false; paused=false; gen++; stopStream(); mode='idle'; curState=null; since=0; lastBox=null; others=[]; streakVal=null; streakN=0;
+  running=false; paused=false; gen++; stopStream(); stopIpCamera(); mode='idle'; curState=null; since=0; lastBox=null; others=[]; streakVal=null; streakN=0;
   view.hidden=true; placeholder.hidden=false; photoImg=null; photoResult=null; $('photoInfo').hidden=true; stage.style.maxWidth=''; stage.style.margin='';
   $('startBtn').hidden=false; $('stopBtn').hidden=true; $('photoBtn').disabled=false; $('alertBanner').hidden=true; updateCamUI();
   renderAll();
@@ -937,6 +1068,9 @@ function resetAll(){
 function syncSettingsUI(){
   $('confRange').value=String(settings.conf); $('confVal').textContent=settings.conf.toFixed(2).replace('.',',');
   $('alertChk').checked=settings.alertOn; $('alertMin').value=String(settings.alertMin);
+  $('siteAddr').value=settings.site||'';
+  $('camUrl').value=settings.camUrl||'';
+  renderSite();
 }
 $('startBtn').addEventListener('click',startMonitoring);
 $('stopBtn').addEventListener('click',stopMonitoring);
@@ -950,7 +1084,7 @@ $('camBtn').addEventListener('click',async function(){
   var lab=camDevices[next].label||('Caméra '+(next+1));
   settings.facing=(/avant|front|face|selfie/i.test(lab))?'user':'environment';
   facing=settings.facing; save();
-  try{ await startCamera(); setStageAspect(video.videoWidth,video.videoHeight); showMsg('Caméra active : '+lab,false); }
+  try{ await startCamera(); setStageAspect(liveW(),liveH()); showMsg('Caméra active : '+lab,false); }
   catch(e){ showMsg(camErrorText(e),true); }
   updateCamUI();
 });
@@ -967,6 +1101,43 @@ $('zoneEditBtn').addEventListener('click',function(){
 });
 $('zoneResetBtn').addEventListener('click',function(){ settings.zone=DEFAULT_ZONE.map(function(p){return p.slice();}); save(); });
 $('alertClose').addEventListener('click',function(){ stopAlarm(); $('alertBanner').hidden=true; });
+$('siteAddr').addEventListener('input',function(){ settings.site=this.value.trim(); save(); renderSite(); });
+$('camScanBtn').addEventListener('click',async function(){
+  await refreshCameras(); updateCamUI();
+  if(camDevices.length) showMsg(camDevices.length+' caméra'+(camDevices.length>1?'s':'')+' détectée'+(camDevices.length>1?'s':'')+' : '+camDevices.map(function(d,i){return (d.label||('Caméra '+(i+1)));}).join(', '),false);
+  else showMsg('Aucune caméra détectée. Vérifiez qu’une webcam est branchée ou que la caméra est autorisée dans Windows.',true);
+});
+$('camSelect').addEventListener('change',async function(){
+  settings.camId=this.value||'';
+  if(settings.camUrl){ settings.camUrl=''; $('camUrl').value=''; }
+  save();
+  var lab=(this.options[this.selectedIndex]?this.options[this.selectedIndex].textContent:'caméra par défaut');
+  if(running){
+    try{ await startCamera(); setStageAspect(liveW(),liveH()); showMsg('Caméra active : '+lab,false); }
+    catch(e){ showMsg(camErrorText(e),true); }
+  }
+  updateCamUI();
+});
+$('camUseLocalBtn').addEventListener('click',async function(){
+  settings.camUrl=''; $('camUrl').value=''; save();
+  if(running){ try{ await startCamera(); setStageAspect(liveW(),liveH()); showMsg('Caméra du PC sélectionnée.',false); }catch(e){ showMsg(camErrorText(e),true); } }
+  updateCamUI();
+});
+$('camUrlSaveBtn').addEventListener('click',async function(){
+  var u=ipNormalize($('camUrl').value);
+  if(!u){ showMsg('Saisissez d’abord l’adresse de la caméra IP, par exemple http://192.168.1.20:8080/video',true); return; }
+  $('camUrl').value=u;
+  if(!running){ settings.camUrl=u; save(); showMsg('Adresse de la caméra IP enregistrée. Elle sera utilisée au démarrage de la surveillance.',false); updateCamUI(); return; }
+  var prev=settings.camUrl; settings.camUrl=u;
+  try{ await startCamera(); setStageAspect(liveW(),liveH()); showMsg('Caméra IP active : '+u,false); }
+  catch(e){ settings.camUrl=prev; save(); showMsg(camErrorText(e),true); try{ await startCamera(); setStageAspect(liveW(),liveH()); }catch(e2){} }
+  updateCamUI();
+});
+$('camUrlClearBtn').addEventListener('click',async function(){
+  settings.camUrl=''; $('camUrl').value=''; save();
+  if(running){ try{ await startCamera(); setStageAspect(liveW(),liveH()); showMsg('Retour à la caméra du PC.',false); }catch(e){ showMsg(camErrorText(e),true); } }
+  updateCamUI();
+});
 $('exportBtn').addEventListener('click',exportCSV);
 $('resetDayBtn').addEventListener('click',resetToday);
 $('resetAllBtn').addEventListener('click',resetAll);
@@ -992,6 +1163,7 @@ setInterval(function(){
 /* ---------- démarrage de l’application ---------- */
 loadDb(); facing=settings.facing;
 syncSettingsUI(); renderAll(); updateCamUI();
+
 refreshCameras().then(function(){ updateCamUI(); });
 initWorkerModel().catch(function(){ renderStatus(); });
 requestAnimationFrame(render);
