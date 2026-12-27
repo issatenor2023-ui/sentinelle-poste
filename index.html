@@ -166,6 +166,7 @@ footer .signature{display:inline-block;margin-top:8px;padding:3px 10px;border:1p
     <button id="photoBtn" class="ghost" type="button">▣ Tester une photo</button>
     <input id="photoInput" type="file" accept="image/*" hidden>
   </div>
+  <div id="camInfo" class="hint" style="text-align:center;margin:2px 0 0" hidden></div>
   <div id="photoInfo" class="info" hidden></div>
 
   <div class="secTitle"><span>Réglages</span><button id="settingsBtn" class="small" type="button" style="width:auto;padding:8px 12px;font-size:12.5px">⚙ Ouvrir</button></div>
@@ -203,7 +204,7 @@ footer .signature{display:inline-block;margin-top:8px;padding:3px 10px;border:1p
   <details>
     <summary>Mode d’emploi</summary>
     <ol>
-      <li><b>Installez la caméra</b> de façon à voir le bureau et la chaise du chef de poste (webcam, téléphone posé ou PC). Sur téléphone, ouvrez le lien dans Chrome, autorisez la caméra et posez l’appareil face au poste.</li>
+      <li><b>Installez la caméra</b> de façon à voir le bureau et la chaise du chef de poste : caméra intégrée du PC, webcam USB ou caméra IP reconnue comme webcam par Windows. Sur PC, ouvrez le lien dans Chrome ou Edge et autorisez la caméra. Si plusieurs caméras sont présentes, « Changer de caméra » passe de l’une à l’autre.</li>
       <li><b>Appuyez sur « Démarrer la surveillance ».</b> Le modèle d’IA se charge puis analyse l’image en continu, directement sur l’appareil : aucune image n’est enregistrée ni envoyée.</li>
       <li><b>Réglez la zone du poste</b> (Réglages → Modifier la zone du poste) : le polygone vert doit entourer le bureau et la chaise. C’est ce qui distingue « à son poste » de « simplement présent dans la pièce ».</li>
       <li><b>L’application affiche « ID 1 — PRÉSENT » en vert</b> quand le chef de poste est détecté dans la zone, et <b>« ID 1 — ABSENT » en rouge</b> quand personne n’y est. Chaque changement crée une période dans le journal, avec heure de début, heure de fin et durée.</li>
@@ -214,7 +215,7 @@ footer .signature{display:inline-block;margin-top:8px;padding:3px 10px;border:1p
 
   <div class="notice"><b>À savoir.</b> La détection repose sur un modèle de vision artificielle (YOLOv8n) exécuté dans le navigateur : elle repère une <b>personne</b> dans la zone du poste, pas l’identité du chef de poste. Elle peut se tromper : une chaise vide avec un manteau posé, une photo ou un reflet peut être pris pour une personne, et un agent immobile ou masqué peut ne pas être vu. Ne l’utilisez pas comme seule base pour une sanction ou un calcul de paie. Les temps ne sont comptés que pendant que la surveillance tourne, l’onglet visible et l’écran allumé ; si vous masquez l’onglet ou verrouillez le téléphone, une pause est enregistrée. Les données restent sur cet appareil (stockage local du navigateur) ; « Tout effacer » les supprime. Prévenez les personnes concernées et respectez la réglementation sur la vidéosurveillance.</div>
 
-  <footer>SENTINELLE POSTE · application autonome · détection locale dans le navigateur<div class="signature">Editbyidriss2027</div></footer>
+  <footer>SENTINELLE POSTE · v1.3 · application autonome · détection locale dans le navigateur<div class="signature">Editbyidriss2027</div></footer>
 </main>
 <script id="yv-worker" type="text/plain">
 "use strict";
@@ -310,13 +311,13 @@ var $=function(id){return document.getElementById(id);};
 var video=$('video'), view=$('view'), stage=$('stage'), placeholder=$('placeholder');
 var LS='sentinelle_poste_v1';
 var DEFAULT_ZONE=[[0.30,0.30],[0.62,0.30],[0.74,0.86],[0.18,0.86]];
-var settings={conf:0.4,alertOn:true,alertMin:5,facing:'environment',zone:DEFAULT_ZONE.map(function(p){return p.slice();})};
+var settings={conf:0.4,alertOn:true,alertMin:5,facing:'environment',camId:'',zone:DEFAULT_ZONE.map(function(p){return p.slice();})};
 var db={events:[],lastSeen:0};
 var running=false, paused=false, mode='idle';
 var curState=null, since=0, streakVal=null, streakN=0, lastConf=0, lastBox=null, others=[], alertFired=false;
 var editZone=false, dragIdx=-1, T=null, photoImg=null, photoResult=null;
 var model=null, modelPromise=null, modelStatus='loading', modelErr='';
-var gen=0, stream=null, facing='environment', statMs=0;
+var gen=0, stream=null, facing='environment', statMs=0, camDevices=[], activeCamId='';
 var CADENCE=250;
 
 /* ---------- utilitaires ---------- */
@@ -342,6 +343,7 @@ function loadDb(){
         settings.alertOn=(s.alertOn!==false);
         settings.alertMin=(typeof s.alertMin==='number')?clamp(Math.round(s.alertMin),1,180):5;
         settings.facing=(s.facing==='user')?'user':'environment';
+        settings.camId=(typeof s.camId==='string')?s.camId:'';
         if(Array.isArray(s.zone)&&s.zone.length===4){
           settings.zone=s.zone.map(function(p){return [clamp(p[0],0,1),clamp(p[1],0,1)];});
         }
@@ -425,8 +427,8 @@ function initWorkerModel(){
       worker=new Worker(URL.createObjectURL(blob));
     }catch(err){ modelStatus='error'; modelErr='Worker indisponible : '+((err&&err.message)?err.message:err); workerLoading=null; setModelUI(); reject(new Error(modelErr)); return; }
     var ortBase, file;
-    if(location.protocol==='file:'){
-      ortBase='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+    if(location.protocol==='file:' || location.hostname==='localhost' || location.hostname==='127.0.0.1'){
+      ortBase='https://issatenor2023-ui.github.io/sentinelle-poste/ort/';
       file='https://issatenor2023-ui.github.io/sentinelle-poste/model/yolov8n.onnx';
     } else {
       ortBase=new URL('ort/',location.href).href;
@@ -517,7 +519,7 @@ function camErrorText(e){
   if(!e) return 'Impossible de démarrer la caméra.';
   switch(e.name){
     case 'NotAllowedError': case 'PermissionDeniedError': return 'Accès à la caméra refusé. Dans Chrome, appuyez sur l’icône de réglage à gauche de l’adresse, autorisez la caméra, puis réessayez.';
-    case 'NotFoundError': case 'DevicesNotFoundError': return 'Aucune caméra détectée sur cet appareil.';
+    case 'NotFoundError': case 'DevicesNotFoundError': return 'Aucune caméra détectée. Branchez une webcam ou activez la caméra intégrée (Windows → Confidentialité → Caméra), puis réessayez.';
     case 'NotReadableError': return 'La caméra est déjà utilisée par une autre application. Fermez-la puis réessayez.';
     case 'SecurityError': return 'La caméra exige une page sécurisée (https). Ouvrez l’application avec son adresse en ligne dans Chrome.';
     case 'NoAPI': return 'Ce navigateur ne donne pas accès à la caméra. Utilisez Chrome.';
@@ -525,13 +527,50 @@ function camErrorText(e){
   }
 }
 function stopStream(){ if(stream){ try{stream.getTracks().forEach(function(t){t.stop();});}catch(e){} stream=null; } try{video.srcObject=null;}catch(e){} }
+async function refreshCameras(){
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices) return camDevices;
+    var list=await navigator.mediaDevices.enumerateDevices();
+    camDevices=list.filter(function(d){return d.kind==='videoinput';});
+  }catch(e){}
+  return camDevices;
+}
+function activeTrackInfo(){
+  var t=null;
+  try{ if(stream){ var ts=stream.getVideoTracks(); if(ts&&ts.length) t=ts[0]; } }catch(e){}
+  if(!t) return {id:'',label:''};
+  var st={}; try{ st=t.getSettings?t.getSettings():{}; }catch(e){}
+  var id=st.deviceId||'', label=t.label||'';
+  if(id && !label){ for(var i=0;i<camDevices.length;i++){ if(camDevices[i].deviceId===id){ label=camDevices[i].label||''; break; } } }
+  if(!id && label){ for(var j=0;j<camDevices.length;j++){ if(camDevices[j].label===label){ id=camDevices[j].deviceId||''; break; } } }
+  return {id:id,label:label};
+}
+function updateCamUI(){
+  var b=$('camBtn'), info=$('camInfo'); if(!b) return;
+  var t=activeTrackInfo(); if(t.id) activeCamId=t.id;
+  var n=camDevices.length, idx=-1;
+  for(var i=0;i<n;i++){ if(camDevices[i].deviceId===activeCamId){ idx=i; break; } }
+  var name=t.label||'';
+  if(n>1){
+    b.textContent='⟲ Caméra '+((idx>=0?idx+1:1))+' / '+n;
+    b.title='Caméra active : '+(name||'caméra par défaut')+' — cliquer pour passer à la suivante';
+  } else {
+    b.textContent='⟲ Changer de caméra';
+    b.title=name||'';
+  }
+  b.disabled=!running||n<2;
+  if(info){
+    if(running){ info.textContent='Caméra active : '+(name||'caméra par défaut'); info.hidden=false; }
+    else { info.hidden=true; }
+  }
+}
 async function startCamera(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) throw {name:'NoAPI'};
   stopStream();
-  var tries=[
-    {audio:false,video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:720}}},
-    {audio:false,video:true}
-  ];
+  var tries=[];
+  if(settings.camId){ tries.push({audio:false,video:{deviceId:{exact:settings.camId},width:{ideal:1280},height:{ideal:720}}}); }
+  tries.push({audio:false,video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:720}}});
+  tries.push({audio:false,video:true});
   var lastErr=null;
   for(var i=0;i<tries.length;i++){
     try{ stream=await navigator.mediaDevices.getUserMedia(tries[i]); break; }
@@ -541,6 +580,10 @@ async function startCamera(){
   video.srcObject=stream; video.muted=true; video.playsInline=true;
   try{ await video.play(); }catch(e){}
   await new Promise(function(res){ if(video.videoWidth>0) return res(); var done=false; var fin=function(){ if(done) return; done=true; res(); }; video.addEventListener('loadedmetadata',fin,{once:true}); setTimeout(fin,2500); });
+  await refreshCameras();
+  var t=activeTrackInfo();
+  if(t.id){ activeCamId=t.id; settings.camId=t.id; save(); }
+  updateCamUI();
 }
 function pausedNow(){ return paused; }
 
@@ -842,7 +885,7 @@ async function startMonitoring(){
   placeholder.hidden=true; view.hidden=false; $('alertBanner').hidden=true;
   setStageAspect(video.videoWidth,video.videoHeight);
   btn.disabled=false; btn.textContent='▶ Démarrer la surveillance'; btn.hidden=true;
-  $('stopBtn').hidden=false; $('camBtn').disabled=false; $('photoBtn').disabled=true;
+  $('stopBtn').hidden=false; $('photoBtn').disabled=true; updateCamUI();
   renderAll();
   initWorkerModel().then(function(){ if(my===gen) renderStatus(); }).catch(function(){ if(my===gen) renderStatus(); });
   loop(my);
@@ -853,7 +896,7 @@ function stopMonitoring(){
   closeOpen(Date.now()); save();
   running=false; paused=false; gen++; stopStream(); mode='idle'; curState=null; since=0; lastBox=null; others=[]; streakVal=null; streakN=0;
   view.hidden=true; placeholder.hidden=false; photoImg=null; photoResult=null; $('photoInfo').hidden=true; stage.style.maxWidth=''; stage.style.margin='';
-  $('startBtn').hidden=false; $('stopBtn').hidden=true; $('photoBtn').disabled=false; $('camBtn').disabled=true; $('alertBanner').hidden=true;
+  $('startBtn').hidden=false; $('stopBtn').hidden=true; $('photoBtn').disabled=false; $('alertBanner').hidden=true; updateCamUI();
   renderAll();
 }
 function pauseMonitoring(){
@@ -897,8 +940,18 @@ function syncSettingsUI(){
 $('startBtn').addEventListener('click',startMonitoring);
 $('stopBtn').addEventListener('click',stopMonitoring);
 $('camBtn').addEventListener('click',async function(){
-  facing=(facing==='environment')?'user':'environment'; settings.facing=facing; save();
-  if(running){ try{ await startCamera(); setStageAspect(video.videoWidth,video.videoHeight); }catch(e){ showMsg(camErrorText(e),true); } }
+  await refreshCameras();
+  if(!running||camDevices.length<2) return;
+  var cur=activeTrackInfo().id||settings.camId||'', idx=-1;
+  for(var i=0;i<camDevices.length;i++){ if(camDevices[i].deviceId===cur){ idx=i; break; } }
+  var next=(idx+1)%camDevices.length;
+  settings.camId=camDevices[next].deviceId||'';
+  var lab=camDevices[next].label||('Caméra '+(next+1));
+  settings.facing=(/avant|front|face|selfie/i.test(lab))?'user':'environment';
+  facing=settings.facing; save();
+  try{ await startCamera(); setStageAspect(video.videoWidth,video.videoHeight); showMsg('Caméra active : '+lab,false); }
+  catch(e){ showMsg(camErrorText(e),true); }
+  updateCamUI();
 });
 $('photoBtn').addEventListener('click',function(){ if(!running) $('photoInput').click(); });
 $('photoInput').addEventListener('change',function(){ var f=this.files&&this.files[0]; this.value=''; if(f) analysePhotoFile(f); });
@@ -937,7 +990,8 @@ setInterval(function(){
 
 /* ---------- démarrage de l’application ---------- */
 loadDb(); facing=settings.facing;
-syncSettingsUI(); renderAll();
+syncSettingsUI(); renderAll(); updateCamUI();
+refreshCameras().then(function(){ updateCamUI(); });
 initWorkerModel().catch(function(){ renderStatus(); });
 requestAnimationFrame(render);
 
