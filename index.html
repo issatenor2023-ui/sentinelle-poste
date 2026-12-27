@@ -517,6 +517,7 @@ async function loop(my){
 /* ---------- caméra ---------- */
 function camErrorText(e){
   if(!e) return 'Impossible de démarrer la caméra.';
+  if(location.protocol==='file:' && (e.name==='NotAllowedError'||e.name==='PermissionDeniedError'||e.name==='SecurityError'||e.name==='NoAPI')) return 'Chrome bloque la caméra pour un fichier HTML ouvert directement (file://). Ouvrez plutôt le lien en ligne, ou décompressez le kit PC et double-cliquez sur Lancer_Sentinelle_Poste.bat.';
   switch(e.name){
     case 'NotAllowedError': case 'PermissionDeniedError': return 'Accès à la caméra refusé. Dans Chrome, appuyez sur l’icône de réglage à gauche de l’adresse, autorisez la caméra, puis réessayez.';
     case 'NotFoundError': case 'DevicesNotFoundError': return 'Aucune caméra détectée. Branchez une webcam ou activez la caméra intégrée (Windows → Confidentialité → Caméra), puis réessayez.';
