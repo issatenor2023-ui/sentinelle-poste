@@ -1,11 +1,21 @@
 # SENTINELLE POSTE — présence du chef de poste
 
-Application web autonome (un seul fichier `index.html`) qui repère le chef de poste à son bureau par la caméra, **directement dans le navigateur** (IA locale, aucune image envoyée), et enregistre automatiquement ses temps de présence et d'absence.
+Application web autonome qui repère le chef de poste à son bureau par la caméra, **directement dans le navigateur** (IA locale, aucune image envoyée), et enregistre automatiquement ses temps de présence et d'absence. Version 1.3 — signature Editbyidriss2027.
 
-## Utilisation
+## Utilisation sur PC (Chrome ou Edge)
+
+- **En ligne (recommandé)** : https://issatenor2023-ui.github.io/sentinelle-poste/
+  1. Ouvrez le lien dans Chrome ou Edge, autorisez la caméra.
+  2. Cliquez sur l'icône d'installation dans la barre d'adresse, ou menu **⋮ → Installer la page comme une application** (Edge : **Applications → Installer ce site comme une application**).
+  3. L'application s'ouvre dans sa propre fenêtre et utilise la caméra du PC.
+- **Changer de caméra** : si le PC a plusieurs caméras (intégrée, webcam USB, webcam virtuelle), le bouton « Changer de caméra » passe de l'une à l'autre et affiche le nom de la caméra active.
+- **Caméra IP** : l'application utilise toute caméra que Windows présente comme une webcam (caméra intégrée, webcam USB, ou caméra IP exposée par une webcam virtuelle). Un flux RTSP brut n'est pas lisible directement par Chrome.
+- **Version locale avec lanceur** : téléchargez Sentinelle_Poste_PC_v1.3.zip (dossier pc/), décompressez-le et double-cliquez sur Lancer_Sentinelle_Poste.bat. Le lanceur démarre un petit serveur local sur http://localhost:8765 (nécessaire pour que Chrome autorise la caméra) puis ouvre l'application dans une fenêtre Chrome ou Edge. Laissez la fenêtre noire ouverte pendant l'utilisation. Le moteur et le modèle sont chargés depuis GitHub Pages : une connexion Internet est nécessaire. Un simple double-clic sur le fichier HTML ouvre l'interface, mais Chrome bloque la caméra sur un fichier local (file://).
+
+## Utilisation sur Android
 
 - **En ligne (Chrome)** : https://issatenor2023-ui.github.io/sentinelle-poste/
-- **Fichier local** : téléchargez `index.html` et ouvrez-le dans Chrome. La détection nécessite une connexion Internet (le moteur et le modèle sont chargés depuis le dépôt GitHub). Pour la caméra, Chrome exige la version en ligne (HTTPS).
+- **APK Android** : https://github.com/issatenor2023-ui/sentinelle-poste/raw/main/apk/Sentinelle_Poste.apk
 
 ## Fonctionnalités
 
@@ -27,14 +37,16 @@ Application web autonome (un seul fichier `index.html`) qui repère le chef de p
 - Seuil de confiance de détection (0,30 à 0,80 ; 0,40 par défaut).
 - Zone du poste (4 sommets déplaçables, réinitialisable).
 - Alerte absence prolongée (activée/désactivée, seuil en minutes).
+- Choix de la caméra sur PC : bouton « Changer de caméra » quand plusieurs entrées vidéo sont disponibles.
 
 ## Limites
 
-La détection repère une **personne** dans la zone, pas l'identité du chef de poste. Elle peut se tromper (manteau sur une chaise, photo, reflet, personne immobile ou masquée). À ne pas utiliser comme seule base pour une sanction ou la paie. Prévenez les personnes concernées et respectez la réglementation vidéo.
+- La détection repère une **personne** dans la zone, pas l'identité du chef de poste. Elle peut se tromper (manteau sur une chaise, photo, reflet, personne immobile ou masquée). À ne pas utiliser comme seule base pour une sanction ou la paie. Prévenez les personnes concernées et respectez la réglementation vidéo.
 
 ## Technique
 
-- `index.html` : toute l'application (interface, logique, code du worker intégré).
-- `model/yolov8n.onnx` : détecteur de personnes YOLOv8n (COCO, classe « person »).
-- `ort/` : ONNX Runtime Web 1.20.1 (ort.min.js + WebAssembly).
-- `manifest.webmanifest`, `icon-192.png`, `icon-512.png` : support PWA.
+- index.html : toute l'application (interface, logique, code du worker intégré).
+- model/yolov8n.onnx : détecteur de personnes YOLOv8n (COCO, classe « person »).
+- ort/ : ONNX Runtime Web 1.20.1 (ort.min.js + WebAssembly).
+- manifest.webmanifest, icon-192.png, icon-512.png : support PWA.
+- pc/ : kit Windows (HTML + lanceur localhost + archive ZIP).
