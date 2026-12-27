@@ -249,7 +249,7 @@ footer .signature{display:inline-block;margin-top:8px;padding:3px 10px;border:1p
 
   <div class="notice"><b>À savoir.</b> La détection repose sur un modèle de vision artificielle (YOLOv8n) exécuté dans le navigateur : elle repère une <b>personne</b> dans la zone du poste, pas l’identité du chef de poste. Elle peut se tromper : une chaise vide avec un manteau posé, une photo ou un reflet peut être pris pour une personne, et un agent immobile ou masqué peut ne pas être vu. Ne l’utilisez pas comme seule base pour une sanction ou un calcul de paie. Les temps ne sont comptés que pendant que la surveillance tourne, l’onglet visible et l’écran allumé ; si vous masquez l’onglet ou verrouillez le téléphone, une pause est enregistrée. Les données restent sur cet appareil (stockage local du navigateur) ; « Tout effacer » les supprime. Prévenez les personnes concernées et respectez la réglementation sur la vidéosurveillance.</div>
 
-  <footer>SENTINELLE POSTE · v1.4 · application autonome · détection locale dans le navigateur<div class="signature">Editbyidriss2027</div></footer>
+  <footer>SENTINELLE POSTE · v1.5 · application autonome · détection locale dans le navigateur<div class="signature">Editbyidriss2027</div></footer>
 </main>
 <script id="yv-worker" type="text/plain">
 "use strict";
@@ -652,7 +652,7 @@ function updateCamUI(){
     b.textContent='⟲ Caméra IP active';
     b.title='Caméra IP : '+(settings.camUrl||'');
     b.disabled=true;
-    if(info){ info.textContent='Caméra active : caméra IP '+(settings.camUrl||''); info.hidden=!running; }
+    if(info){ info.textContent='Caméra active : caméra IP '+(settings.camUrl||''); info.hidden=!(running||mode==='camera'); }
     return;
   }
   var t=activeTrackInfo(); if(t.id) activeCamId=t.id;
@@ -668,7 +668,7 @@ function updateCamUI(){
   }
   b.disabled=!running||n<2;
   if(info){
-    if(running){ info.textContent='Caméra active : '+(name||'caméra par défaut'); info.hidden=false; }
+    if(running||mode==='camera'){ info.textContent='Caméra active : '+(name||'caméra par défaut'); info.hidden=false; }
     else { info.hidden=true; }
   }
 }
@@ -701,6 +701,17 @@ async function startCamera(){
   if(t.id){ activeCamId=t.id; settings.camId=t.id; save(); }
   updateCamUI();
 }
+function showCameraStage(){
+  mode='camera'; photoImg=null; photoResult=null; $('photoInfo').hidden=true;
+  placeholder.hidden=true; view.hidden=false;
+  setStageAspect(liveW(),liveH());
+  renderStatus(); updateCamUI();
+}
+async function startPreview(){
+  if(running) return false;
+  try{ await startCamera(); showCameraStage(); return true; }
+  catch(e){ showMsg(camErrorText(e),true); updateCamUI(); return false; }
+}
 function pausedNow(){ return paused; }
 
 /* ---------- rendu canvas ---------- */
@@ -726,7 +737,8 @@ function drawOverlay(ctx){
   if(mode==='photo'){
     if(photoResult){ st=photoResult.present?'present':'absent'; box=photoResult.present?photoResult.matched:null; otherList=photoResult.others||[]; }
   } else {
-    if(paused) st='paused';
+    if(!running) st='preview';
+    else if(paused) st='paused';
     else if(curState==='present'){ st='present'; box=lastBox; }
     else if(curState==='absent'){ st='absent'; }
     otherList=others||[];
@@ -749,6 +761,7 @@ function drawOverlay(ctx){
     ctx.fillStyle='rgba(90,105,120,.78)'; ctx.fillRect(x,ly,tw,16); ctx.fillStyle='#eef3f8'; ctx.textBaseline='middle'; ctx.textAlign='left'; ctx.fillText(lb,x+5,ly+8.5);
   }
   var cols={
+    preview:{stroke:'#4da3ff',fill:'rgba(77,163,255,.10)',tab:'#1c4e8a',tabText:'#dbeafe',label:'ID 1 — APERÇU'},
     present:{stroke:'#35d07f',fill:'rgba(53,208,127,.20)',tab:'#2f9e5b',tabText:'#ffffff',label:'ID 1 — PRÉSENT'},
     absent:{stroke:'#ff4d5a',fill:'rgba(255,77,90,.20)',tab:'#d92d3a',tabText:'#ffffff',label:'ID 1 — ABSENT'},
     analyzing:{stroke:'#ffb020',fill:'rgba(255,176,32,.12)',tab:'#a86a00',tabText:'#ffffff',label:'ID 1 — ANALYSE…'},
@@ -778,7 +791,7 @@ function render(){
   if(view.width!==Math.round(cw*dpr)||view.height!==Math.round(ch*dpr)){ view.width=Math.round(cw*dpr); view.height=Math.round(ch*dpr); }
   var ctx=view.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,cw,ch);
   var sw,sh,src;
-  if(mode==='camera'){ var lv=liveEl(), lw=liveW(), lh=liveH(); if(!lw||!lh) return; if(ipActive && !lv.complete) return; if(!ipActive && lv.readyState<2) return; sw=lw; sh=lh; src=lv; }
+  if(mode==='camera'){ var lv=liveEl(), lw=liveW(), lh=liveH(); if(!lw||!lh) return; if(!ipActive && lv.readyState<2) return; sw=lw; sh=lh; src=lv; }
   else { if(!photoImg) return; sw=photoImg.naturalWidth; sh=photoImg.naturalHeight; src=photoImg; }
   var s=Math.min(cw/sw,ch/sh), dw=sw*s, dh=sh*s, ox=(cw-dw)/2, oy=(ch-dh)/2;
   T={ox:ox,oy:oy,dw:dw,dh:dh,cw:cw,ch:ch};
@@ -867,6 +880,8 @@ function renderStatus(){
     else if(curState==='present'){ st='present'; title='CHEF DE POSTE PRÉSENT'; sub='Détecté à son poste'+(lastConf?' · confiance '+Math.round(lastConf*100)+' %':'')+(streakVal==='absent'?' · vérification…':''); timer=fmtHM(now-since); tlabel='PRÉSENT DEPUIS'; }
     else if(curState==='absent'){ st='absent'; title='CHEF DE POSTE ABSENT'; sub='Aucune personne détectée dans la zone du poste'+(streakVal==='present'?' · quelqu’un arrive…':''); timer=fmtHM(now-since); tlabel='ABSENT DEPUIS'; }
     else { st='analyzing'; title='ANALYSE EN COURS…'; sub=(modelStatus==='ready'?'Recherche du chef de poste dans la zone du poste.':(modelStatus==='error'?'Moteur indisponible : '+modelErr:'Chargement du moteur de détection…')); }
+  } else if(mode==='camera'){
+    st='idle'; title='APERÇU DE LA CAMÉRA'; sub='Caméra active. Appuyez sur « ▶ Démarrer la surveillance » pour lancer la détection et le chronométrage.';
   } else if(mode==='photo'){
     if(photoResult){ st=photoResult.present?'present':'absent'; title=photoResult.present?'PHOTO · CHEF DE POSTE PRÉSENT':'PHOTO · CHEF DE POSTE ABSENT'; sub='Résultat de l’analyse de la photo — aucun temps enregistré.'; }
     else { st='analyzing'; title='ANALYSE DE LA PHOTO…'; sub=(modelStatus==='error'?'Moteur indisponible : '+modelErr:'Analyse en cours.'); }
@@ -1104,7 +1119,7 @@ $('alertClose').addEventListener('click',function(){ stopAlarm(); $('alertBanner
 $('siteAddr').addEventListener('input',function(){ settings.site=this.value.trim(); save(); renderSite(); });
 $('camScanBtn').addEventListener('click',async function(){
   await refreshCameras(); updateCamUI();
-  if(camDevices.length) showMsg(camDevices.length+' caméra'+(camDevices.length>1?'s':'')+' détectée'+(camDevices.length>1?'s':'')+' : '+camDevices.map(function(d,i){return (d.label||('Caméra '+(i+1)));}).join(', '),false);
+  if(camDevices.length){ showMsg(camDevices.length+' caméra'+(camDevices.length>1?'s':'')+' détectée'+(camDevices.length>1?'s':'')+' : '+camDevices.map(function(d,i){return (d.label||('Caméra '+(i+1)));}).join(', '),false); if(!running && !settings.camUrl){ await startPreview(); } }
   else showMsg('Aucune caméra détectée. Vérifiez qu’une webcam est branchée ou que la caméra est autorisée dans Windows.',true);
 });
 $('camSelect').addEventListener('change',async function(){
@@ -1115,27 +1130,36 @@ $('camSelect').addEventListener('change',async function(){
   if(running){
     try{ await startCamera(); setStageAspect(liveW(),liveH()); showMsg('Caméra active : '+lab,false); }
     catch(e){ showMsg(camErrorText(e),true); }
+  } else {
+    if(await startPreview()) showMsg('Caméra active : '+lab,false);
   }
   updateCamUI();
 });
 $('camUseLocalBtn').addEventListener('click',async function(){
   settings.camUrl=''; $('camUrl').value=''; save();
   if(running){ try{ await startCamera(); setStageAspect(liveW(),liveH()); showMsg('Caméra du PC sélectionnée.',false); }catch(e){ showMsg(camErrorText(e),true); } }
+  else { if(await startPreview()) showMsg('Caméra du PC sélectionnée.',false); }
   updateCamUI();
 });
 $('camUrlSaveBtn').addEventListener('click',async function(){
   var u=ipNormalize($('camUrl').value);
   if(!u){ showMsg('Saisissez d’abord l’adresse de la caméra IP, par exemple http://192.168.1.20:8080/video',true); return; }
   $('camUrl').value=u;
-  if(!running){ settings.camUrl=u; save(); showMsg('Adresse de la caméra IP enregistrée. Elle sera utilisée au démarrage de la surveillance.',false); updateCamUI(); return; }
   var prev=settings.camUrl; settings.camUrl=u;
-  try{ await startCamera(); setStageAspect(liveW(),liveH()); showMsg('Caméra IP active : '+u,false); }
-  catch(e){ settings.camUrl=prev; save(); showMsg(camErrorText(e),true); try{ await startCamera(); setStageAspect(liveW(),liveH()); }catch(e2){} }
+  try{
+    await startCamera();
+    if(!running) showCameraStage(); else setStageAspect(liveW(),liveH());
+    showMsg('Caméra IP active : '+u,false);
+  }catch(e){
+    settings.camUrl=prev; save(); showMsg(camErrorText(e),true);
+    try{ await startCamera(); if(!running) showCameraStage(); }catch(e2){}
+  }
   updateCamUI();
 });
 $('camUrlClearBtn').addEventListener('click',async function(){
   settings.camUrl=''; $('camUrl').value=''; save();
   if(running){ try{ await startCamera(); setStageAspect(liveW(),liveH()); showMsg('Retour à la caméra du PC.',false); }catch(e){ showMsg(camErrorText(e),true); } }
+  else { if(await startPreview()) showMsg('Retour à la caméra du PC.',false); }
   updateCamUI();
 });
 $('exportBtn').addEventListener('click',exportCSV);
