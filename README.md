@@ -1,6 +1,6 @@
 # SENTINELLE POSTE — présence du chef de poste
 
-Application web autonome qui repère le chef de poste à son bureau par la caméra, **directement dans le navigateur** (IA locale, aucune image envoyée), et enregistre automatiquement ses temps de présence et d'absence. Version 1.3 — signature Editbyidriss2027.
+Application web autonome qui repère le chef de poste à son bureau par la caméra, **directement dans le navigateur** (IA locale, aucune image envoyée), et enregistre automatiquement ses temps de présence et d'absence. Version 3.1 — signature Editbyidriss2027.
 
 ## Utilisation sur PC (Chrome ou Edge)
 
@@ -50,3 +50,10 @@ Application web autonome qui repère le chef de poste à son bureau par la camé
 - ort/ : ONNX Runtime Web 1.20.1 (ort.min.js + WebAssembly).
 - manifest.webmanifest, icon-192.png, icon-512.png : support PWA.
 - pc/ : kit Windows (HTML + lanceur localhost + archive ZIP).
+
+## Version 3.1 hors ligne (Android)
+
+- **APK** : `apk/Sentinelle_Poste_3.1_hors_ligne.apk` (environ 14 Mo). L'application, le moteur ONNX Runtime Web et le modèle YOLOv8n sont embarqués dans l'APK.
+- **Aucune permission Internet** : seule la permission caméra est demandée. Après installation, l'application fonctionne sans réseau ; sur téléphone, elle utilise la caméra de l'appareil (la caméra IP n'est pas accessible sans réseau).
+- Même signature que les versions précédentes : l'APK s'installe par-dessus l'ancienne version.
+- La page `index.html` 3.1 intègre également le moteur et charge le modèle depuis le dossier `model/` voisin ; elle fonctionne en ligne sur GitHub Pages et hors réseau dans l'APK.
