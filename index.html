@@ -130,7 +130,7 @@ footer .signature{display:inline-block;margin-top:8px;padding:3px 10px;border:1p
 </head>
 <body>
 <header>
-  <div class="brand"><img alt="" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230d1a29'/%3E%3Cpath d='M256 72 L408 128 V248 C408 348 340 416 256 444 C172 416 104 348 104 248 V128 Z' fill='none' stroke='%2335d07f' stroke-width='26' stroke-linejoin='round'/%3E%3Ccircle cx='256' cy='246' r='30' fill='%2335d07f'/%3E%3Ccircle cx='256' cy='246' r='78' fill='none' stroke='%2335d07f' stroke-width='16' opacity='.45'/%3E%3Ccircle cx='256' cy='246' r='124' fill='none' stroke='%2335d07f' stroke-width='10' opacity='.22'/%3E%3C/svg%3E">SENTINELLE <em>POSTE</em></div>
+  <div class="brand"><img alt="" src="icon-192.png">SENTINELLE <em>POSTE</em></div>
   <span class="pill">IA LOCALE</span>
 </header>
 <main>
@@ -221,6 +221,7 @@ footer .signature{display:inline-block;margin-top:8px;padding:3px 10px;border:1p
       <input id="alertMin" type="number" min="1" max="180" step="1" value="5">
       <span style="font-weight:700;font-size:13.5px">min</span>
     </div>
+    <button id="alarmTestBtn" type="button" style="margin:0 0 12px">🔔 Tester la sonnerie (3 secondes)</button>
     <div class="btnrow">
       <button id="exportBtn" type="button">⬇ Exporter le rapport (CSV)</button>
       <button id="resetDayBtn" type="button">Effacer aujourd’hui</button>
@@ -249,7 +250,7 @@ footer .signature{display:inline-block;margin-top:8px;padding:3px 10px;border:1p
 
   <div class="notice"><b>À savoir.</b> La détection repose sur un modèle de vision artificielle (YOLOv8n) exécuté dans le navigateur : elle repère une <b>personne</b> dans la zone du poste, pas l’identité du chef de poste. Elle peut se tromper : une chaise vide avec un manteau posé, une photo ou un reflet peut être pris pour une personne, et un agent immobile ou masqué peut ne pas être vu. Ne l’utilisez pas comme seule base pour une sanction ou un calcul de paie. Les temps ne sont comptés que pendant que la surveillance tourne, l’onglet visible et l’écran allumé ; si vous masquez l’onglet ou verrouillez le téléphone, une pause est enregistrée. Les données restent sur cet appareil (stockage local du navigateur) ; « Tout effacer » les supprime. Prévenez les personnes concernées et respectez la réglementation sur la vidéosurveillance.</div>
 
-  <footer>SENTINELLE POSTE · v3.1 · version hors ligne · détection locale dans le navigateur<div class="signature">Editbyidriss2027</div></footer>
+  <footer>SENTINELLE POSTE · v3.2 · version hors ligne · détection locale dans le navigateur<div class="signature">Editbyidriss2027</div></footer>
 </main>
 <script id="yv-worker" type="text/plain">
 "use strict";
@@ -2731,7 +2732,9 @@ function renderStatus(){
 function renderAll(){ renderStatus(); renderStats(); renderJournal(); renderHistory(); }
 
 /* ---------- alerte sonore : sonnerie répétée jusqu’au retour ou acquittement ---------- */
-var audioCtx=null, alarmTimer=null, alarmActive=false;
+var audioCtx=null, alarmTimer=null, alarmActive=false, alarmNative=false;
+function nativeAlarmStart(){ try{ if(window.Android && typeof Android.demarrerAlarme==='function'){ Android.demarrerAlarme(); return true; } }catch(e){} return false; }
+function nativeAlarmStop(){ try{ if(window.Android && typeof Android.arreterAlarme==='function'){ Android.arreterAlarme(); } }catch(e){} }
 function getAudio(){
   try{
     if(!audioCtx){ var AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null; audioCtx=new AC(); }
@@ -2761,18 +2764,20 @@ function soundPattern(){
   }catch(e){}
 }
 function stopAlarm(){
-  alarmActive=false;
+  alarmActive=false; alarmNative=false;
+  nativeAlarmStop();
   if(alarmTimer){ clearInterval(alarmTimer); alarmTimer=null; }
   try{ if(navigator.vibrate) navigator.vibrate(0); }catch(e){}
 }
 function startAlarm(){
   if(alarmActive) return;
   alarmActive=true;
-  soundPattern();
+  alarmNative=nativeAlarmStart();
+  if(!alarmNative) soundPattern();
   try{ if(navigator.vibrate) navigator.vibrate([400,150,400,150,700]); }catch(e){}
   alarmTimer=setInterval(function(){
     if(!alarmActive || !running || paused || curState!=='absent' || !settings.alertOn){ stopAlarm(); return; }
-    soundPattern();
+    if(!alarmNative) soundPattern();
     try{ if(navigator.vibrate) navigator.vibrate([400,150,400,150,700]); }catch(e){}
   },2200);
 }
@@ -2942,6 +2947,11 @@ $('photoInput').addEventListener('change',function(){ var f=this.files&&this.fil
 $('settingsBtn').addEventListener('click',function(){ var p=$('settingsPanel'); p.hidden=!p.hidden; this.textContent=p.hidden?'⚙ Ouvrir':'⚙ Fermer'; });
 $('confRange').addEventListener('input',function(){ settings.conf=parseFloat(this.value); $('confVal').textContent=settings.conf.toFixed(2).replace('.',','); save(); });
 $('alertChk').addEventListener('change',function(){ settings.alertOn=this.checked; if(!settings.alertOn) stopAlarm(); save(); });
+$('alarmTestBtn').addEventListener('click',function(){
+  if(alarmActive) return;
+  if(nativeAlarmStart()){ setTimeout(function(){ if(!alarmActive) nativeAlarmStop(); },3000); return; }
+  soundPattern(); setTimeout(soundPattern,600); setTimeout(soundPattern,1200);
+});
 $('alertMin').addEventListener('change',function(){ var v=parseInt(this.value,10); if(!isFinite(v)) v=5; settings.alertMin=clamp(v,1,180); this.value=String(settings.alertMin); save(); });
 $('zoneEditBtn').addEventListener('click',function(){
   editZone=!editZone; this.classList.toggle('on',editZone); this.textContent=editZone?'✓ Terminer le réglage':'✎ Modifier la zone du poste';
